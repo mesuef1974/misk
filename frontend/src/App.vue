@@ -80,7 +80,7 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <div class="shell">
+  <div class="shell" :class="{ visitor: !session.isStaff }">
     <aside class="side">
       <!-- القفل (الرمز وكلمة «مسك») مسارات بلا نص حي: الاسم المقروء على الرابط نفسه. وهو رابط الرئيسية. -->
       <RouterLink class="brand" :to="{ name: 'home' }" :aria-label="siteName"><BrandLockupLatin v-if="locale === 'en'" class="sima-mark-intro" :height="36" /><BrandLockup v-else class="sima-mark-intro" :height="36" /></RouterLink>

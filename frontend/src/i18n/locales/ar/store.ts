@@ -20,6 +20,12 @@ export default {
     browse: "تصفّح المنتجات",
     featured: "من منتجاتنا",
     allProducts: "كل المنتجات",
+    sampleName: "نورة",
+    trust: {
+      preview: { title: "معاينة قبل الدفع", body: "المعاينة هي ملف الحفر نفسه." },
+      local: { title: "صُنع في قطر", body: "تُحفر قطعتك عند طلبك." },
+      receive: { title: "استلام أو توصيل", body: "بموعد تحجزه، أو توصيل داخل الدوحة." },
+    },
     how: {
       title: "كيف يعمل",
       design: { title: "صمِّم", body: "اختر المنتج والخامة واكتب النص. المعاينة التي تراها هي ملف الحفر نفسه." },
@@ -35,6 +41,7 @@ export default {
     price: "{price}",
     size: "{width} × {height} مم",
     design: "صمِّمه باسمك",
+    sample: "اسمك",
     religious: "يقبل النص الديني",
   },
   designs: {

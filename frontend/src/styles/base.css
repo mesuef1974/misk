@@ -79,6 +79,22 @@ code { background: var(--surface); border: 1px solid var(--line); border-radius:
 .brand-mark { inline-size: auto; max-inline-size: 100%; }
 .brand-lockup { max-inline-size: 100%; }
 
+/* الزائر يرى متجرًا لا لوحة تحكم: شريط علوي على الشاشة الواسعة (الجوال كما هو)، وفاتح ما لم يختر الداكن. */
+:root[data-theme="auto"]:has(.shell.visitor) { color-scheme: light; }
+@media (min-width: 861px) {
+  .shell.visitor { display: flex; flex-direction: column; }
+  .visitor .side {
+    position: static; block-size: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center;
+    gap: 8px 32px; padding: 14px 48px; border-inline-end: 0; border-block-end: 1px solid var(--line);
+  }
+  .visitor .side .brand { block-size: 40px; margin: 0; }
+  .visitor .side nav.main { flex-direction: row; flex-wrap: wrap; }
+  .visitor .side .aux { flex-direction: row; flex-wrap: wrap; align-items: center; margin-block-start: 0; margin-inline-start: auto; }
+  .visitor .side .ic { display: none; }
+  .visitor .nav-item .count { margin-inline-start: 0; }
+  .visitor .wrap { flex: 1; }
+}
+
 @media (max-width: 860px) {
   .shell { display: block; }
   .side { position: static; block-size: auto; overflow: visible; padding: 16px 20px 0; background: none; border: 0; }

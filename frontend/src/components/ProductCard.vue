@@ -14,6 +14,9 @@ const number = (value: string) => String(Number(value));
 
 <template>
   <RouterLink class="product-card" :to="{ name: 'product', params: { slug: product.slug } }">
+    <span class="art" aria-hidden="true">
+      <span class="piece" :style="{ aspectRatio: `${Number(product.width_mm)} / ${Number(product.height_mm)}` }">{{ t("store.products.sample") }}</span>
+    </span>
     <span class="top">
       <BrandIcon name="name" />
       <b>{{ localized(product.name, product.name_en) }}</b>
@@ -39,6 +42,13 @@ const number = (value: string) => String(Number(value));
   color: var(--ink); text-decoration: none;
 }
 .product-card:hover { border-color: var(--accent); }
+/* سطح نهاري في الوضعين كبطاقة الإهداء؛ الرسم زينة لا صورة المنتج. */
+.art { display: grid; place-items: center; block-size: 220px; padding: 20px; background: var(--day-soft); }
+.piece {
+  display: grid; place-items: center; block-size: 100%; max-inline-size: 100%; overflow: hidden;
+  border: 1px solid var(--champagne); border-radius: calc(var(--radius) * 6); background: var(--day-surface);
+  color: var(--day-accent); font-family: var(--font-heading); font-size: 20px;
+}
 .top { display: flex; align-items: center; gap: 10px; font-family: var(--font-heading); font-size: 20px; line-height: 1.4; }
 .about { font-size: 15px; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
