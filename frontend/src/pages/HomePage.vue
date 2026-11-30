@@ -3,7 +3,7 @@ import { computed, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import BrandIcon from "@/components/BrandIcon.vue";
 import BrandLockupRibbon from "@/components/BrandLockupRibbon.vue";
-import BrandPanel from "@/components/BrandPanel.vue";
+import HeroPiece from "@/components/HeroPiece.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import StatusCard from "@/components/StatusCard.vue";
 import { ORDER_STATUSES, statusLabel } from "@/domain/orders";
@@ -16,7 +16,8 @@ import { useStorefrontStore } from "@/stores/storefront";
 
 const { t } = useI18n();
 const HOW = ["design", "pay", "receive"] as const;
-const FEATURED = 3;
+const TRUST = ["preview", "local", "receive"] as const;
+const FEATURED = 4;
 const store = useAppStore();
 const session = useSessionStore();
 const orders = useOrdersStore();
@@ -99,7 +100,7 @@ watch(
     </section>
   </template>
 
-  <!-- صفحة الزائر على شاشة landing من الدليل: الشعار اللفظي، العنوان، الزران، خطوات الطلب، ولوح الرمز؛ وتحتها منتجات المتجر. -->
+  <!-- صفحة الزائر: العنوان والزران بجانب رسم القطعة، ثم شريط الثقة، ثم المنتجات، ثم خطوات الطلب. -->
   <template v-else-if="session.checked">
     <div class="landing">
       <div class="pitch">
@@ -110,15 +111,16 @@ watch(
           <RouterLink class="btn primary" :to="{ name: 'products' }">{{ t("store.home.browse") }}</RouterLink>
           <RouterLink class="btn" :to="{ name: 'about' }">{{ t("nav.about") }}</RouterLink>
         </div>
-        <div class="traits" :aria-label="t('store.home.how.title')">
-          <div v-for="step in HOW" :key="step" class="panel">
-            <h2>{{ t(`store.home.how.${step}.title`) }}</h2>
-            <p>{{ t(`store.home.how.${step}.body`) }}</p>
-          </div>
-        </div>
       </div>
-      <BrandPanel />
+      <HeroPiece />
     </div>
+
+    <ul class="trust">
+      <li v-for="item in TRUST" :key="item">
+        <b>{{ t(`store.home.trust.${item}.title`) }}</b>
+        <span class="muted">{{ t(`store.home.trust.${item}.body`) }}</span>
+      </li>
+    </ul>
 
     <section v-if="featured.length" aria-labelledby="home-featured">
       <div class="featured-head">
@@ -129,9 +131,20 @@ watch(
         <li v-for="product in featured" :key="product.slug"><ProductCard :product="product" /></li>
       </ul>
     </section>
+
+    <section class="how" aria-labelledby="home-how">
+      <h2 id="home-how">{{ t("store.home.how.title") }}</h2>
+      <ol>
+        <li v-for="step in HOW" :key="step">
+          <h3>{{ t(`store.home.how.${step}.title`) }}</h3>
+          <p>{{ t(`store.home.how.${step}.body`) }}</p>
+        </li>
+      </ol>
+    </section>
   </template>
 
-  <StatusCard class="status" :ok="store.backendOk" />
+  <!-- حالة الخادم شأن المشرف؛ الزائر يُبلَّغ بتعطّله وحده. -->
+  <StatusCard v-if="session.isStaff || store.backendOk === false" class="status" :ok="store.backendOk" />
 </template>
 
 <style scoped>
@@ -144,23 +157,25 @@ h2 { font-size: 20px; margin-block: 0 12px; }
 .featured-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-block-end: 12px; }
 .featured-head h2 { margin: 0; }
 
-.landing { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: stretch; }
+.landing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
 .pitch { display: flex; flex-direction: column; gap: 20px; padding-block: 24px; }
 .pitch > * { margin: 0; }
-.slogan { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: var(--warm-soft); font-size: 13px; }
-.pitch h1 { font-size: clamp(34px, 5vw, 56px); }
+.slogan { color: var(--accent); font-weight: 700; }
+.pitch h1 { font-size: clamp(32px, 5vw, 56px); }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
-.traits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-block-start: 12px; }
-.traits h2 { margin-block-end: 6px; color: var(--accent); }
-.traits p { margin: 0; color: var(--muted); font-size: 15px; }
-@media (max-width: 1180px) { .traits { grid-template-columns: 1fr; } }
+.trust, .how ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.trust { padding: 22px 24px; background: var(--surface); border-block: 1px solid var(--line); }
+.trust li { display: flex; flex-direction: column; }
+.trust b { font-family: var(--font-heading); font-size: 18px; }
+.trust span { font-size: 14px; }
+.how { padding: 28px 24px; background: var(--brand-soft); border-radius: calc(var(--radius) * 4); }
+.how ol { margin: 0; counter-reset: step; }
+.how li { counter-increment: step; }
+.how li::before { content: counter(step); color: var(--accent); font-family: var(--font-heading); font-size: 36px; }
+.how h3, .how p { margin: 0; }
+.how p { font-size: 15px; }
 @media (max-width: 860px) {
-  .landing { grid-template-columns: 1fr; }
-  /* الجوال في الدليل: العنوان والزر داخل بطاقة بلون العلامة. */
-  .pitch { padding: 28px 22px; border-radius: calc(var(--radius) * 3); background: var(--accent); color: var(--on-accent); }
-  .pitch h1 { font-size: 28px; }
-  .pitch .slogan, .pitch .lead, .pitch .traits { display: none; }
-  .pitch .btn { border-color: transparent; background: var(--bg); color: var(--accent); }
-  .pitch .btn + .btn { background: transparent; border-color: var(--on-accent); color: var(--on-accent); }
+  .landing { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pitch { padding-block: 8px; gap: 14px; }
 }
 </style>

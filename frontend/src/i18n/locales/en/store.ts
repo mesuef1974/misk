@@ -19,6 +19,12 @@ const store: Messages["store"] = {
     browse: "Browse products",
     featured: "From our products",
     allProducts: "All products",
+    sampleName: "Noura",
+    trust: {
+      preview: { title: "Preview before you pay", body: "The preview is the engraving file itself." },
+      local: { title: "Made in Qatar", body: "Your piece is engraved when you order." },
+      receive: { title: "Pickup or delivery", body: "Book a pickup slot, or have it delivered in Doha." },
+    },
     how: {
       title: "How it works",
       design: { title: "Design", body: "Pick the product and material and type your text. The preview you see is the engraving file itself." },
@@ -34,6 +40,7 @@ const store: Messages["store"] = {
     price: "{price}",
     size: "{width} × {height} mm",
     design: "Design it with your name",
+    sample: "Your name",
     religious: "Accepts religious text",
   },
   designs: {

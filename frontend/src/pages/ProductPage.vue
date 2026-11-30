@@ -334,7 +334,7 @@ onBeforeUnmount(clearPreview);
 </template>
 
 <style scoped>
-.designer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+.designer { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .fields { display: flex; flex-direction: column; gap: 14px; }
 .quantity { max-inline-size: 160px; }
 .hint.over, .error { color: var(--risk); }
@@ -346,19 +346,20 @@ onBeforeUnmount(clearPreview);
 .suggest .chip { display: inline-flex; align-items: center; text-decoration: none; }
 .ack { align-items: flex-start; }
 .ack input { margin-block-start: 4px; }
-.stage { position: sticky; inset-block-start: 20px; display: flex; flex-direction: column; gap: 10px; }
+.stage { order: -1; position: sticky; inset-block-start: 20px; display: flex; flex-direction: column; gap: 10px; }
 .stage h2 { margin: 0; font-size: 20px; }
 .stage p { margin: 0; }
 /* المعاينة على سطح نهاري في الوضعين: ألوان ملف القص (أسود للحفر، أحمر للقص) تُقرأ عليه كما تُقرأ في الورشة. */
 .canvas {
-  display: grid; place-items: center; min-block-size: 260px; padding: 16px;
+  display: grid; place-items: center; min-block-size: 460px; padding: 24px;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--day-surface);
 }
 .canvas.busy { opacity: 0.6; }
-.canvas img { display: block; max-inline-size: 100%; max-block-size: 420px; inline-size: 100%; object-fit: contain; }
+.canvas img { display: block; max-inline-size: 100%; max-block-size: 560px; inline-size: 100%; object-fit: contain; }
 .canvas .muted { color: var(--print-muted); }
 @media (max-width: 860px) {
   .designer { grid-template-columns: 1fr; }
-  .stage { position: static; order: -1; }
+  .stage { position: static; }
+  .canvas { min-block-size: 260px; padding: 16px; }
 }
 </style>
