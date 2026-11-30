@@ -4,6 +4,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.utils import timezone
 
 from apps.capacity import domain, selectors, services
 from apps.capacity.models import CapacityConfig, Closure, DailyCapacity, OperatingWindow
@@ -269,3 +270,29 @@ def test_cut_calibration_adds_cut_time(material, name_tag, calibration):
         passes=2,
     )
     assert selectors.order_minutes(order.pk) == 105  # ceil(30 × (157.68 + 52) ÷ 60)
+
+
+# ---- موعد الجاهزية لصفحة المنتج ----
+
+READY_URL = "/api/store/ready-date"
+
+
+@pytest.mark.django_db
+def test_public_ready_date_matches_queue_and_hides_minutes(client, name_tag, material, calibration):
+    query = {"template": name_tag.slug, "material_id": material.pk, "quantity": 2}
+    body = client.get(READY_URL, query).json()
+    assert list(body) == ["ready_on"]
+    now = timezone.localtime()
+    minutes = selectors.template_minutes(name_tag, material.pk, 2)
+    assert body["ready_on"] == selectors.earliest_ready(minutes, now=now).isoformat()
+    # بحساب بنود الطلبات نفسه.
+    assert minutes == selectors.order_minutes(_order(material, quantity=2, status="draft").pk)
+
+
+@pytest.mark.django_db
+def test_public_ready_date_rejects_unknown_template_material_and_quantity(client, name_tag, material):
+    query = {"template": name_tag.slug, "material_id": material.pk}
+    # بلا معايرة حفر لا تُعرض الخامة.
+    assert client.get(READY_URL, query).status_code == 422
+    assert client.get(READY_URL, {**query, "template": "none"}).status_code == 404
+    assert client.get(READY_URL, {**query, "quantity": 51}).status_code == 422

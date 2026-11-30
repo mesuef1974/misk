@@ -7,7 +7,7 @@ import { useRouter } from "vue-router";
 import LiveNotice from "@/components/LiveNotice.vue";
 import { formatMoney, lineTotal } from "@/domain/orders";
 import { choiceLabel, cleanParams, fieldLabel, type ParamField, type ParamValue, type ParamValues } from "@/domain/params";
-import { initialParams, limitFor, localized, storeError, svgDataUrl, textLength } from "@/domain/store";
+import { formatDay, initialParams, limitFor, localized, storeError, svgDataUrl, textLength } from "@/domain/store";
 import { currentLocale } from "@/i18n";
 import { storeService, type FieldLimit, type Preview, type StoreTemplateDetail } from "@/services/store";
 import { useCartStore } from "@/stores/cart";
@@ -30,6 +30,8 @@ const params = ref<ParamValues>({});
 const quantity = ref<number | "">(1);
 const acknowledged = ref(false);
 const limits = ref<FieldLimit[]>([]);
+/** undefined: لم يُعرف بعد أو تعذّر، فلا يُعرض شيء. null: لا يتسع الأفق. */
+const readyOn = ref<string | null>();
 
 const preview = ref<Preview | null>(null);
 const previewing = ref(false);
@@ -41,6 +43,7 @@ const adding = ref(false);
 /** يزيد عند كل طلب معاينة وكل تحميل: ردّ طلب أقدم لا يكتب فوق الأحدث. */
 let previewTicket = 0;
 let loadTicket = 0;
+let readyTicket = 0;
 let counted = "";
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -98,6 +101,18 @@ async function loadLimits(): Promise<void> {
     if (material === materialId.value) limits.value = loaded;
   } catch {
     // العدّاد تقديري ومساعد: غيابه لا يمنع التصميم، والحكم في المعاينة.
+  }
+}
+
+async function loadReadyDate(): Promise<void> {
+  const ticket = ++readyTicket;
+  readyOn.value = undefined;
+  if (!detail.value || materialId.value === "" || !quantityOk.value) return;
+  try {
+    const loaded = await storeService.readyDate(props.slug, materialId.value, Number(quantity.value), currentLocale());
+    if (ticket === readyTicket) readyOn.value = loaded.ready_on;
+  } catch {
+    // معلومة مساعدة: غيابها لا يمنع التصميم، والموعد يُعرض في السلة ويُفحص عند الدفع.
   }
 }
 
@@ -204,6 +219,7 @@ watch(() => props.slug, load, { immediate: true });
 // رسائل الخادم بلغة الطلب: تبديل اللغة يعيد التحميل لتعود بلغة الصفحة.
 watch(locale, load);
 watch(materialId, () => void loadLimits());
+watch([detail, materialId, quantity], () => void loadReadyDate());
 watch(
   [materialId, params],
   () => {
@@ -303,6 +319,9 @@ onBeforeUnmount(clearPreview);
           <div><dt>{{ t("store.product.unitPrice") }}</dt><dd class="num">{{ formatMoney(detail.base_price) }}</dd></div>
           <div class="grand"><dt>{{ t("store.product.total") }}</dt><dd class="num">{{ formatMoney(total) }}</dd></div>
         </dl>
+        <p v-if="readyOn !== undefined" class="ready-date">
+          {{ readyOn ? t("store.cart.readyOn", { date: formatDay(readyOn) }) : t("store.cart.noCapacity") }}
+        </p>
 
         <LiveNotice :message="notice" />
         <div v-if="suggested.length" class="suggest">
@@ -342,6 +361,7 @@ onBeforeUnmount(clearPreview);
 .sums div { display: flex; justify-content: space-between; gap: 12px; }
 .sums dd { margin: 0; }
 .sums .grand { font-weight: 700; font-size: 18px; }
+.ready-date { margin: 0; font-weight: 600; }
 .suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .suggest .chip { display: inline-flex; align-items: center; text-decoration: none; }
 .ack { align-items: flex-start; }
