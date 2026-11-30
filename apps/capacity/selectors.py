@@ -9,7 +9,7 @@ from datetime import date, datetime, time, timedelta
 from django.db.models import Count, Q, QuerySet
 from django.utils import timezone
 
-from apps.catalog.models import Calibration
+from apps.catalog.models import Calibration, ProductTemplate
 from apps.designs.models import VariantEstimate
 from apps.orders import selectors as order_selectors
 from apps.orders.models import Order, OrderItem
@@ -198,6 +198,13 @@ def _orders_minutes(orders: QuerySet[Order], *, remaining_only: bool) -> dict[in
 def order_minutes(order_id: int) -> int:
     """زمن الماكينة المقدَّر لطلب كامل بالدقائق."""
     return _orders_minutes(Order.objects.filter(pk=order_id), remaining_only=False).get(order_id, 0)
+
+
+def template_minutes(template: ProductTemplate, material_id: int, quantity: int) -> int:
+    """زمن الماكينة المقدَّر لبند لم يُنشأ بعد: بحساب بنود الطلبات نفسه، فيوافق ما تقوله السلة."""
+    item = OrderItem(template=template, material_id=material_id, quantity=quantity)
+    seconds = _piece_seconds(item, _passes({material_id}), config(), {})
+    return math.ceil(order_selectors.piece_count(item) * seconds * correction_factor() / 60)
 
 
 def backlog_minutes() -> list[int]:

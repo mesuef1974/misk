@@ -212,6 +212,10 @@ export const storeService = {
     api.get<StoreTemplateDetail>(`/api/store/templates/${slug(templateSlug)}?lang=${lang}`),
   limits: (templateSlug: string, materialId: number, lang: Locale) =>
     api.get<FieldLimit[]>(`/api/store/templates/${slug(templateSlug)}/limits?material_id=${materialId}&lang=${lang}`),
+  readyDate: (templateSlug: string, materialId: number, quantity: number, lang: Locale) =>
+    api.get<{ ready_on: string | null }>(
+      `/api/store/ready-date?template=${slug(templateSlug)}&material_id=${materialId}&quantity=${quantity}&lang=${lang}`,
+    ),
   preview: (templateSlug: string, materialId: number, params: ParamValues, lang: Locale) =>
     api.post<Preview>(`/api/store/templates/${slug(templateSlug)}/preview`, { material_id: materialId, params, lang }),
 

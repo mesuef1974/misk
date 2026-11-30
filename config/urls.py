@@ -6,6 +6,7 @@ from django.urls import path, re_path
 
 from apps.analytics.api import router as events_router
 from apps.capacity.api import router as capacity_router
+from apps.capacity.storefront_api import router as ready_date_router
 from apps.catalog.api import router as catalog_router
 from apps.catalog.storefront_api import router as store_router
 from apps.checkout.api import cart_router, payments_router
@@ -28,6 +29,7 @@ api.add_router("/store/cart", cart_router)
 api.add_router("/store/delivery-zones", zones_router)
 api.add_router("/store/designs", designs_router)
 api.add_router("/store/events", events_router)
+api.add_router("/store/ready-date", ready_date_router)
 api.add_router("/store/track", track_router)
 
 urlpatterns = [

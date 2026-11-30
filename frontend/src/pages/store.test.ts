@@ -31,6 +31,7 @@ vi.mock("@/services/store", () => ({
     templates: vi.fn(),
     template: vi.fn(),
     limits: vi.fn(),
+    readyDate: vi.fn(),
     preview: vi.fn(),
     designs: vi.fn(),
     design: vi.fn(),
@@ -183,6 +184,7 @@ beforeEach(() => {
     { field: "الاسم", when: { الخط: "المراي" }, max_chars: 4, min_text_height_mm: 3.4 },
   ]);
   vi.mocked(storeService.preview).mockResolvedValue(rendered);
+  vi.mocked(storeService.readyDate).mockResolvedValue({ ready_on: "2026-12-03" });
   vi.mocked(storeService.designs).mockResolvedValue([giftBox]);
   vi.mocked(storeService.design).mockResolvedValue(giftBox);
   vi.mocked(storeService.cart).mockResolvedValue(cartOf());
@@ -358,6 +360,16 @@ describe("المصمِّم", () => {
     expect(storeService.preview).toHaveBeenCalledWith("name-plaque", 3, { الاسم: "نورة", الخط: "كايرو" }, "ar");
     expect(page.get(".canvas img").attributes("src")).toMatch(/^data:image\/svg\+xml/);
     expect(page.text()).toContain("4 من 12");
+    page.unmount();
+  });
+
+  it("يعرض أقرب جاهزية للخامة والكمية، ويعيد السؤال عند تغيير الكمية", async () => {
+    const page = await show(ProductPage, "/products/name-plaque", { slug: "name-plaque" });
+    expect(storeService.readyDate).toHaveBeenLastCalledWith("name-plaque", 3, 1, "ar");
+    expect(page.get(".ready-date").text()).toContain("أقرب جاهزية");
+    await page.get('input[name="quantity"]').setValue(4);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(storeService.readyDate).toHaveBeenLastCalledWith("name-plaque", 3, 4, "ar");
     page.unmount();
   });
 
