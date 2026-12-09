@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from pathlib import PurePosixPath
 
@@ -19,6 +20,7 @@ from .models import (
     DesignPricing,
     DesignSource,
     DesignVariant,
+    Occasion,
     VariantEstimate,
 )
 
@@ -157,3 +159,22 @@ def listing_blockers(design: Design) -> list[str]:
     elif not any(offers(variant) for variant in design.variants.all()):
         missing.append("نسخة بسعر على مادة واحدة")
     return missing
+
+
+def active_occasions() -> QuerySet[Occasion]:
+    return Occasion.objects.filter(is_active=True)
+
+
+def in_season(occasion: Occasion, today: date) -> bool:
+    """هل اليوم داخل موسم المناسبة، بطرفيه. موسم يعبر نهاية السنة (بدايته بعد نهايته) يُقرأ دائرةً."""
+    if occasion.season_start_month is None or occasion.season_end_month is None:
+        return False
+    start = (occasion.season_start_month, occasion.season_start_day)
+    end = (occasion.season_end_month, occasion.season_end_day)
+    now = (today.month, today.day)
+    return start <= now <= end if start <= end else (now >= start or now <= end)
+
+
+def occasion_designs(occasion: Occasion) -> QuerySet[Design]:
+    """تصاميم المناسبة كما يراها الزائر: ما في `listed_designs` وحده، فلا يكشف الربطُ تصميمًا غير منشور."""
+    return listed_designs().filter(occasions=occasion)

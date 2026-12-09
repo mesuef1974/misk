@@ -1,3 +1,4 @@
+import importlib
 import json
 import math
 import zipfile
@@ -25,6 +26,7 @@ from apps.designs.models import (
     DesignImage,
     DesignPricing,
     DesignSource,
+    Occasion,
     VariantEstimate,
 )
 from apps.orders import services as order_services
@@ -1239,3 +1241,126 @@ def test_checkout_refuses_text_the_design_no_longer_accepts(client, personal, wo
     services.ensure_sale_template(personal)
     changed = _checkout(client)
     assert changed.status_code == 422 and changed.json()["code"] == "design_changed"
+
+
+# ——— المناسبات ———
+
+
+def _occasion(slug: str) -> Occasion:
+    return Occasion.objects.get(slug=slug)
+
+
+def test_seed_brings_the_six_occasions_and_rerunning_keeps_owner_edits(db):
+    from django.apps import apps as django_apps
+
+    seed = importlib.import_module("apps.designs.migrations.0006_seed_occasions").seed
+    assert list(Occasion.objects.values_list("slug", flat=True)) == [
+        "newborn",
+        "weddings",
+        "graduation",
+        "ramadan-eid",
+        "national-day",
+        "corporate",
+    ]
+    national = _occasion("national-day")
+    national.name_en = "Qatar National Day"
+    national.save()
+    seed(django_apps, None)
+    seed(django_apps, None)
+    assert Occasion.objects.count() == 6
+    assert _occasion("national-day").name_en == "Qatar National Day"
+
+
+@pytest.mark.parametrize(
+    ("season", "today", "expected"),
+    [
+        ((12, 1, 12, 18), date(2026, 12, 1), True),
+        ((12, 1, 12, 18), date(2026, 12, 18), True),
+        ((12, 1, 12, 18), date(2026, 12, 19), False),
+        ((12, 20, 1, 5), date(2026, 12, 31), True),  # يعبر نهاية السنة
+        ((12, 20, 1, 5), date(2027, 1, 5), True),
+        ((12, 20, 1, 5), date(2027, 1, 6), False),
+        ((12, 20, 1, 5), date(2026, 12, 19), False),
+        (None, date(2026, 12, 9), False),
+    ],
+)
+def test_in_season_reads_month_day_and_wraps_the_year(season, today, expected):
+    start_month, start_day, end_month, end_day = season or (None, None, None, None)
+    occasion = Occasion(
+        season_start_month=start_month,
+        season_start_day=start_day,
+        season_end_month=end_month,
+        season_end_day=end_day,
+    )
+    assert selectors.in_season(occasion, today) is expected
+
+
+@pytest.mark.parametrize(
+    ("season", "field"),
+    [
+        ((12, 1, None, None), "__all__"),
+        ((2, 30, 3, 1), "season_start_day"),
+        ((4, 1, 4, 31), "season_end_day"),
+    ],
+)
+def test_season_must_be_whole_and_a_real_day(db, season, field):
+    start_month, start_day, end_month, end_day = season
+    occasion = Occasion(
+        slug="x",
+        name="س",
+        season_start_month=start_month,
+        season_start_day=start_day,
+        season_end_month=end_month,
+        season_end_day=end_day,
+    )
+    with pytest.raises(ValidationError) as failure:
+        occasion.full_clean()
+    assert field in failure.value.message_dict
+    Occasion(
+        slug="y", name="ص", season_start_month=2, season_start_day=29, season_end_month=3, season_end_day=1
+    ).full_clean()
+
+
+def test_store_occasions_list_flags_the_current_season(client, db, monkeypatch):
+    monkeypatch.setattr("apps.designs.occasions_api.timezone.localdate", lambda: date(2026, 12, 9))
+    rows = client.get("/api/store/occasions").json()
+    assert [row["slug"] for row in rows if row["in_season"]] == ["national-day"]
+    assert rows[0] == {"slug": "newborn", "name": "مواليد", "name_en": "Newborn", "in_season": False}
+
+    monkeypatch.setattr("apps.designs.occasions_api.timezone.localdate", lambda: date(2026, 12, 19))
+    assert not any(row["in_season"] for row in client.get("/api/store/occasions").json())
+
+    Occasion.objects.filter(slug="corporate").update(is_active=False)
+    assert "corporate" not in [row["slug"] for row in client.get("/api/store/occasions").json()]
+    response = client.get("/api/store/occasions/corporate?lang=en")
+    assert (response.status_code, response.json()["detail"]) == (404, "Occasion not found")
+    assert client.get("/api/store/occasions/nothing").status_code == 404
+
+
+def test_occasion_shows_only_what_the_store_shows(client, box_design, name_tag):
+    occasion = _occasion("newborn")
+    occasion.designs.add(box_design)
+    occasion.templates.add(name_tag)
+
+    detail = client.get("/api/store/occasions/newborn").json()
+    assert (detail["designs"], [t["slug"] for t in detail["templates"]]) == ([], ["name-tag"])
+    assert "generator" not in json.dumps(detail)
+
+    _make_listable(box_design)
+    services.list_design(box_design)
+    detail = client.get("/api/store/occasions/newborn").json()
+    assert [(d["slug"], d["price_from"]) for d in detail["designs"]] == [("gift-box", "25.00")]
+    assert client.get("/api/store/occasions/weddings").json()["designs"] == []
+
+    box_design.source.license_kind = DesignSource.License.PERSONAL
+    box_design.source.save()
+    name_tag.is_active = False
+    name_tag.save()
+    detail = client.get("/api/store/occasions/newborn").json()
+    assert (detail["designs"], detail["templates"]) == ([], [])
+
+
+def test_occasion_admin_pages_render(admin_client, db):
+    occasion = _occasion("national-day")
+    assert admin_client.get("/admin/designs/occasion/").status_code == 200
+    assert admin_client.get(f"/admin/designs/occasion/{occasion.pk}/change/").status_code == 200

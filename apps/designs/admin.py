@@ -10,6 +10,7 @@ from .models import (
     DesignPricing,
     DesignSource,
     DesignVariant,
+    Occasion,
     VariantEstimate,
 )
 
@@ -210,3 +211,27 @@ class DesignPricingAdmin(admin.ModelAdmin):
     def reprice(self, request, queryset):
         tasks.reprice_all_async.delay()
         self.message_user(request, "أُرسلت إعادة الحساب إلى الخلفية")
+
+
+@admin.register(Occasion)
+class OccasionAdmin(admin.ModelAdmin):
+    list_display = ["name", "name_en", "slug", "sort", "is_active", "season"]
+    list_editable = ["sort", "is_active"]
+    search_fields = ["name", "name_en", "slug"]
+    filter_horizontal = ["templates", "designs"]
+    fieldsets = [
+        (None, {"fields": ["name", "name_en", "slug", "sort", "is_active"]}),
+        (
+            "الموسم (يتكرر كل سنة؛ يُترك فارغًا لما لا موسم له)",
+            {"fields": [("season_start_month", "season_start_day"), ("season_end_month", "season_end_day")]},
+        ),
+        ("ما يُعرض فيها (المنشور وحده يظهر للزائر)", {"fields": ["templates", "designs"]}),
+    ]
+
+    @admin.display(description="الموسم")
+    def season(self, obj):
+        if obj.season_start_month is None:
+            return "—"
+        return (
+            f"{obj.season_start_day}/{obj.season_start_month} – {obj.season_end_day}/{obj.season_end_month}"
+        )

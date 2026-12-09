@@ -34,7 +34,7 @@ vi.mock("@/services/session", () => ({
   sessionService: { me: vi.fn(), login: vi.fn(), logout: vi.fn() },
 }));
 vi.mock("@/services/store", () => ({
-  storeService: { templates: vi.fn().mockResolvedValue([]) },
+  storeService: { templates: vi.fn().mockResolvedValue([]), occasions: vi.fn().mockResolvedValue([]) },
 }));
 
 function job(overrides: Partial<PlanJob> = {}): PlanJob {

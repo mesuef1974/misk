@@ -19,6 +19,8 @@ const store: Messages["store"] = {
     browse: "Browse products",
     featured: "From our products",
     allProducts: "All products",
+    season: "In season now",
+    seasonShop: "Shop the occasion",
     sampleName: "Noura",
     trust: {
       preview: { title: "Preview before you pay", body: "The preview is the engraving file itself." },
@@ -42,6 +44,15 @@ const store: Messages["store"] = {
     design: "Design it with your name",
     sample: "Your name",
     religious: "Accepts religious text",
+  },
+  occasion: {
+    heading: "Occasions",
+    loading: "Loading occasion…",
+    all: "All occasions",
+    inSeason: "In season now",
+    products: "Design it with your name",
+    designs: "Ready designs",
+    empty: "Nothing in this occasion yet.",
   },
   designs: {
     heading: "Ready designs",

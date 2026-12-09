@@ -102,6 +102,11 @@ def _summary(design: Design) -> dict:
     }
 
 
+def summaries(designs) -> list[dict]:
+    """ملخصات بطاقات التصاميم. تصميم كل نسخه متعددة المواد له تقدير بسعر ولا عرض: يسقط هنا لا في الاستعلام."""
+    return [_summary(design) for design in designs if _variants(design)]
+
+
 def _variant_out(variant: DesignVariant, rows: list) -> dict:
     return {
         "code": variant.code,
@@ -116,8 +121,7 @@ def list_designs(request: HttpRequest, category: str = ""):
     designs = selectors.listed_designs()
     if category:
         designs = designs.filter(category=category)
-    # تصميم كل نسخه متعددة المواد له تقدير بسعر ولا عرض: يسقط هنا لا في الاستعلام.
-    return [_summary(design) for design in designs if _variants(design)]
+    return summaries(designs)
 
 
 @router.get("/{slug}", response={200: DesignDetailOut, 404: ErrorOut})
