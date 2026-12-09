@@ -20,6 +20,8 @@ export default {
     browse: "تصفّح المنتجات",
     featured: "من منتجاتنا",
     allProducts: "كل المنتجات",
+    season: "في موسمه الآن",
+    seasonShop: "تسوّق المناسبة",
     sampleName: "نورة",
     trust: {
       preview: { title: "معاينة قبل الدفع", body: "المعاينة هي ملف الحفر نفسه." },
@@ -43,6 +45,15 @@ export default {
     design: "صمِّمه باسمك",
     sample: "اسمك",
     religious: "يقبل النص الديني",
+  },
+  occasion: {
+    heading: "المناسبات",
+    loading: "يحمّل المناسبة…",
+    all: "كل المناسبات",
+    inSeason: "في موسمها الآن",
+    products: "صمِّمه باسمك",
+    designs: "تصاميم جاهزة",
+    empty: "لا قطع في هذه المناسبة بعد.",
   },
   designs: {
     heading: "تصاميم جاهزة",

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -244,3 +246,60 @@ class DesignPricing(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.minute_rate} ر.ق/د، هامش {self.margin_pct}٪"
+
+
+def _month_day_ok(month: int, day: int) -> bool:
+    try:
+        date(2024, month, day)  # سنة كبيسة: 29 فبراير موسم مقبول
+    except ValueError:
+        return False
+    return True
+
+
+class Occasion(TimeStampedModel):
+    """مناسبة تجمع منتجات المصمِّم والتصاميم الجاهزة (المواصفة §4: المجموعات). يديرها المالك من لوحة الإدارة.
+
+    الموسم شهر ويوم بالتقويم الميلادي يتكرر كل سنة، وقد يعبر نهاية السنة (من ديسمبر إلى يناير). بلا موسم:
+    المناسبة تُعرض في قائمتها ولا تدخل «في موسمه الآن». رمضان والعيد يتنقّلان: يضبطهما المالك كل سنة.
+    """
+
+    slug = models.SlugField(max_length=64, unique=True)
+    name = models.CharField(max_length=120)
+    name_en = models.CharField(max_length=120, blank=True)
+    sort = models.PositiveSmallIntegerField("الترتيب", default=0)
+    is_active = models.BooleanField(default=True)
+    season_start_month = models.PositiveSmallIntegerField(
+        "بداية الموسم: الشهر", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(12)]
+    )
+    season_start_day = models.PositiveSmallIntegerField(
+        "بداية الموسم: اليوم", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(31)]
+    )
+    season_end_month = models.PositiveSmallIntegerField(
+        "نهاية الموسم: الشهر", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(12)]
+    )
+    season_end_day = models.PositiveSmallIntegerField(
+        "نهاية الموسم: اليوم", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(31)]
+    )
+    templates = models.ManyToManyField(ProductTemplate, blank=True, related_name="occasions")
+    designs = models.ManyToManyField(Design, blank=True, related_name="occasions")
+
+    class Meta:
+        verbose_name = "مناسبة"
+        verbose_name_plural = "المناسبات"
+        ordering = ["sort", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def clean(self) -> None:
+        start_month, start_day = self.season_start_month, self.season_start_day
+        end_month, end_day = self.season_end_month, self.season_end_day
+        parts = (start_month, start_day, end_month, end_day)
+        if all(part is None for part in parts):
+            return
+        if start_month is None or start_day is None or end_month is None or end_day is None:
+            raise ValidationError("الموسم بدايته ونهايته معًا شهرًا ويومًا، أو يُترك كله فارغًا.")
+        if not _month_day_ok(start_month, start_day):
+            raise ValidationError({"season_start_day": "ليس يومًا في هذا الشهر."})
+        if not _month_day_ok(end_month, end_day):
+            raise ValidationError({"season_end_day": "ليس يومًا في هذا الشهر."})

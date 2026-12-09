@@ -46,6 +46,20 @@ export interface StoreDesign {
   image: StoreDesignImage | null;
 }
 
+/** مناسبة (مواليد، أعراس…): `in_season` يحسبه الخادم بتاريخ قطر لا بساعة المتصفح. */
+export interface StoreOccasion {
+  slug: string;
+  name: string;
+  name_en: string;
+  in_season: boolean;
+}
+
+/** المناسبة بما يُعرض فيها الآن: المنشور وحده، بصيغة بطاقات المنتجات والتصاميم نفسها. */
+export interface StoreOccasionDetail extends StoreOccasion {
+  templates: StoreTemplate[];
+  designs: StoreDesign[];
+}
+
 export interface StoreDesignOffer {
   material: StoreMaterial;
   price: string;
@@ -222,6 +236,9 @@ export const storeService = {
   designs: () => api.get<StoreDesign[]>("/api/store/designs"),
   design: (designSlug: string, lang: Locale) =>
     api.get<StoreDesignDetail>(`/api/store/designs/${slug(designSlug)}?lang=${lang}`),
+  occasions: () => api.get<StoreOccasion[]>("/api/store/occasions"),
+  occasion: (occasionSlug: string, lang: Locale) =>
+    api.get<StoreOccasionDetail>(`/api/store/occasions/${slug(occasionSlug)}?lang=${lang}`),
 
   /** إشارة قياس «عُرضت صفحة المنتج»: مجموع يومي بلا هوية. فشلها لا يهمّ الزائر فيُبتلع. */
   viewed: (kind: "design" | "template", productSlug: string): Promise<void> =>

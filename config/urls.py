@@ -12,6 +12,7 @@ from apps.catalog.storefront_api import router as store_router
 from apps.checkout.api import cart_router, payments_router
 from apps.core.api import api
 from apps.core.views import health, media_file, robots_txt, spa
+from apps.designs.occasions_api import router as occasions_router
 from apps.designs.storefront_api import router as designs_router
 from apps.fulfillment.api import staff_router as fulfillment_router
 from apps.fulfillment.api import track_router, zones_router
@@ -29,6 +30,7 @@ api.add_router("/store/cart", cart_router)
 api.add_router("/store/delivery-zones", zones_router)
 api.add_router("/store/designs", designs_router)
 api.add_router("/store/events", events_router)
+api.add_router("/store/occasions", occasions_router)
 api.add_router("/store/ready-date", ready_date_router)
 api.add_router("/store/track", track_router)
 

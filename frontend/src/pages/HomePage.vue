@@ -7,8 +7,10 @@ import HeroPiece from "@/components/HeroPiece.vue";
 import ProductCard from "@/components/ProductCard.vue";
 import StatusCard from "@/components/StatusCard.vue";
 import { ORDER_STATUSES, statusLabel } from "@/domain/orders";
+import { localized } from "@/domain/store";
 import { useAppStore } from "@/stores/app";
 import { useCatalogStore } from "@/stores/catalog";
+import { useOccasionsStore } from "@/stores/occasions";
 import { useOrdersStore } from "@/stores/orders";
 import { useProductionStore } from "@/stores/production";
 import { useSessionStore } from "@/stores/session";
@@ -24,6 +26,7 @@ const orders = useOrdersStore();
 const production = useProductionStore();
 const catalog = useCatalogStore();
 const storefront = useStorefrontStore();
+const occasions = useOccasionsStore();
 const featured = computed(() => storefront.templates.slice(0, FEATURED));
 
 /** الحالات المفتوحة فقط: ما يحتاج عملًا اليوم، لا ما سُلِّم أو أُلغي. */
@@ -52,7 +55,8 @@ watch(
 watch(
   () => session.checked && !session.isStaff,
   (visitor) => {
-    if (visitor) void storefront.ensureLoaded();
+    // المواسم تُجلب بجانب المنتجات؛ تعذّرها يُخفي قسمها وحده.
+    if (visitor) void Promise.all([storefront.ensureLoaded(), occasions.ensureLoaded()]);
   },
   { immediate: true },
 );
@@ -122,6 +126,18 @@ watch(
       </li>
     </ul>
 
+    <section v-if="occasions.inSeason.length" class="season" aria-labelledby="home-season">
+      <h2 id="home-season">{{ t("store.home.season") }}</h2>
+      <ul>
+        <li v-for="occasion in occasions.inSeason" :key="occasion.slug">
+          <RouterLink class="list-row" :to="{ name: 'occasion', params: { slug: occasion.slug } }">
+            <b>{{ localized(occasion.name, occasion.name_en) }}</b>
+            <span class="muted">{{ t("store.home.seasonShop") }}</span>
+          </RouterLink>
+        </li>
+      </ul>
+    </section>
+
     <section v-if="featured.length" aria-labelledby="home-featured">
       <div class="featured-head">
         <h2 id="home-featured">{{ t("store.home.featured") }}</h2>
@@ -168,6 +184,9 @@ h2 { font-size: 20px; margin-block: 0 12px; }
 .trust li { display: flex; flex-direction: column; }
 .trust b { font-family: var(--font-heading); font-size: 18px; }
 .trust span { font-size: 14px; }
+.season ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.season .list-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.season b { font-family: var(--font-heading); font-size: 20px; }
 .how { padding: 28px 24px; background: var(--brand-soft); border-radius: calc(var(--radius) * 4); }
 .how ol { margin: 0; counter-reset: step; }
 .how li { counter-increment: step; }

@@ -154,7 +154,7 @@ def param_code(message: str) -> str:
     return _PARAM_CODES.get(message, "invalid_value")
 
 
-def _template_out(template: ProductTemplate) -> dict[str, Any]:
+def template_out(template: ProductTemplate) -> dict[str, Any]:
     return {
         "slug": template.slug,
         "name": template.name,
@@ -171,7 +171,7 @@ def _template_out(template: ProductTemplate) -> dict[str, Any]:
 
 @router.get("/templates", response=list[StoreTemplateOut])
 def list_templates(request: HttpRequest):
-    return [_template_out(template) for template in selectors.active_templates()]
+    return [template_out(template) for template in selectors.active_templates()]
 
 
 @router.get("/templates/{slug}", response={200: StoreTemplateDetailOut, 404: ErrorOut})
@@ -180,7 +180,7 @@ def template_detail(request: HttpRequest, slug: str, lang: Lang = "ar"):
     if template is None:
         return Status(404, error_body("not_found", lang))
     return Status(
-        200, {**_template_out(template), "materials": list(selectors.storefront_materials(template))}
+        200, {**template_out(template), "materials": list(selectors.storefront_materials(template))}
     )
 
 

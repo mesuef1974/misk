@@ -38,6 +38,12 @@ export const routes: RouteRecordRaw[] = [
         component: () => import("@/pages/DesignPage.vue"),
         props: (route) => ({ slug: String(route.params.slug) }),
       },
+      {
+        path: "occasions/:slug",
+        name: "occasion",
+        component: () => import("@/pages/OccasionPage.vue"),
+        props: (route) => ({ slug: String(route.params.slug) }),
+      },
       { path: "cart", name: "cart", component: () => import("@/pages/CartPage.vue") },
       { path: "checkout", name: "checkout", component: () => import("@/pages/CheckoutPage.vue") },
       {

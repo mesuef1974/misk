@@ -11,6 +11,8 @@ import {
   type CartItem,
   type Preview,
   type StoreDesignDetail,
+  type StoreOccasion,
+  type StoreOccasionDetail,
   type StoreTemplate,
   type StoreTemplateDetail,
   type Tracking,
@@ -20,6 +22,8 @@ import CartPage from "./CartPage.vue";
 import CheckoutPage from "./CheckoutPage.vue";
 import DesignPage from "./DesignPage.vue";
 import DesignsPage from "./DesignsPage.vue";
+import HomePage from "./HomePage.vue";
+import OccasionPage from "./OccasionPage.vue";
 import PolicyPage from "./PolicyPage.vue";
 import ProductPage from "./ProductPage.vue";
 import ProductsPage from "./ProductsPage.vue";
@@ -35,6 +39,8 @@ vi.mock("@/services/store", () => ({
     preview: vi.fn(),
     designs: vi.fn(),
     design: vi.fn(),
+    occasions: vi.fn(),
+    occasion: vi.fn(),
     viewed: vi.fn(),
     cart: vi.fn(),
     addItem: vi.fn(),
@@ -170,6 +176,9 @@ function rejection(status: number, body: Record<string, unknown>): ApiError {
   return new ApiError(status, String(body.detail ?? ""), body);
 }
 
+const newborn: StoreOccasion = { slug: "newborn", name: "مواليد", name_en: "Newborn", in_season: false };
+const nationalDay: StoreOccasion = { slug: "national-day", name: "اليوم الوطني", name_en: "", in_season: true };
+
 let router: Router;
 
 beforeEach(() => {
@@ -187,6 +196,8 @@ beforeEach(() => {
   vi.mocked(storeService.readyDate).mockResolvedValue({ ready_on: "2026-12-03" });
   vi.mocked(storeService.designs).mockResolvedValue([giftBox]);
   vi.mocked(storeService.design).mockResolvedValue(giftBox);
+  vi.mocked(storeService.occasions).mockResolvedValue([newborn, nationalDay]);
+  vi.mocked(storeService.occasion).mockResolvedValue({ ...nationalDay, templates: [plaque], designs: [giftBox] });
   vi.mocked(storeService.cart).mockResolvedValue(cartOf());
   vi.mocked(storeService.zones).mockResolvedValue([{ id: 2, name: "اللؤلؤة", name_en: "The Pearl", fee: "25.00" }]);
   vi.mocked(sessionService.me).mockReset().mockResolvedValue(null);
@@ -340,6 +351,53 @@ describe("التصاميم الجاهزة", () => {
     expect(page.get('[role="alert"]').text()).toBe("التصميم غير موجود");
     expect(storeService.viewed).not.toHaveBeenCalled();
     expect(page.find(".design").exists()).toBe(false);
+    page.unmount();
+  });
+});
+
+describe("المناسبات", () => {
+  it("الرئيسية تعرض ما في موسمه وحده برابط صفحته", async () => {
+    const page = await show(HomePage, "/");
+    const links = page.findAll(".season a");
+    expect(links.map((link) => link.text())).toEqual([expect.stringContaining("اليوم الوطني")]);
+    expect(links[0].attributes("href")).toBe("/occasions/national-day");
+    page.unmount();
+  });
+
+  it("الرئيسية بلا موسم جارٍ أو بتعذّر المواسم تُخفي القسم وتبقي المنتجات", async () => {
+    vi.mocked(storeService.occasions).mockRejectedValueOnce(new ApiError(0, "تعذّر الاتصال"));
+    const page = await show(HomePage, "/");
+    expect(page.find(".season").exists()).toBe(false);
+    expect(page.find("a.product-card").exists()).toBe(true);
+    page.unmount();
+  });
+
+  it("صفحة المناسبة تعرض منتجاتها وتصاميمها، وبالإنجليزية يُستعاض عن الاسم الناقص بالعربي", async () => {
+    const page = await show(OccasionPage, "/en/occasions/national-day", { slug: "national-day" });
+    expect(page.get("h1").text()).toBe("اليوم الوطني");
+    expect(page.text()).toContain("In season now");
+    expect(page.get("a.product-card").attributes("href")).toBe("/en/products/name-plaque");
+    expect(page.text()).toContain("Gift box");
+    expect(storeService.occasion).toHaveBeenCalledWith("national-day", "en");
+    const current = page.get('.occasions a[aria-current="page"]');
+    expect(current.attributes("href")).toBe("/en/occasions/national-day");
+    page.unmount();
+  });
+
+  it("تعيد الجلب عند تغيّر المناسبة وتعرض «غير موجودة» وحالة الفراغ", async () => {
+    vi.mocked(storeService.occasion).mockRejectedValueOnce(
+      rejection(404, { code: "not_found", detail: "المناسبة غير موجودة" }),
+    );
+    await router.push("/occasions/nothing");
+    const page = mount(OccasionPage, { props: { slug: "nothing" }, global: { plugins: [router] }, attachTo: document.body });
+    await flushPromises();
+    expect(page.get('[role="alert"]').text()).toContain("المناسبة غير موجودة");
+
+    vi.mocked(storeService.occasion).mockResolvedValueOnce({ ...newborn, templates: [], designs: [] } as StoreOccasionDetail);
+    await page.setProps({ slug: "newborn" });
+    await flushPromises();
+    expect(page.get("h1").text()).toBe("مواليد");
+    expect(page.text()).toContain("لا قطع في هذه المناسبة بعد.");
     page.unmount();
   });
 });
